@@ -139,7 +139,7 @@ building (`model<Variable_Set>`).
 | id | subScenario | modelDiagnostic | modelCompass |
 |---|---|---|---|
 | defaultRun | | FRIDA 3.1 [Best Estimate] | FRIDA v3.1 [Best Estimate] |
-| Quantile0.025 | percentile2.5 | FRIDA 3.1 [0.25 Percentile] | FRIDA v3.1 [0.25 Percentile] |
+| Quantile0.025 | percentile2.5 | FRIDA 3.1 [02.5 Percentile] | FRIDA v3.1 [02.5 Percentile] |
 | Quantile0.975 | percentile97.5 | FRIDA 3.1 [97.5 Percentile] | FRIDA v3.1 [97.5 Percentile] |
 | \<run id> | STAp50 | Model Name | Model Name |
 
