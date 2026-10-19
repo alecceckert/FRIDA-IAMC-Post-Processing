@@ -14,9 +14,11 @@
 #     --emb                 Compass only, from the EMB policy run alone, with
 #                           its Scenario reported as "EMB". Writes the usual
 #                           Data-Output-Compass files.
-#     --no-subscenarios     report only the unlabelled headline run, so no
-#                           Scenario:subScenario names appear (Diagnostic runs)
+#     --no-subscenarios     report only the unlabelled headline run (the Best
+#                           Estimate), dropping the percentile models
 #     --no-install          report missing R packages instead of installing them
+#     --prefix TEXT         paper prefix for every Compass Scenario name
+#                           (required for Compass; prompted for when omitted)
 #
 #   With no set argument it prompts for the choice, so a batch job (SLURM, no
 #   terminal) must name the set and is never prompted:
@@ -37,6 +39,7 @@ Install_Missing=1
 Assume_Yes=0
 No_SubScenarios=0
 Emb_Only=0
+Scenario_Prefix=""   # Compass paper prefix, from --prefix or the prompt
 
 # --emb reports the EMB policy run under this name instead of the one the folder
 # map gives it. The output paths do not change, so an --emb run overwrites the
@@ -67,12 +70,16 @@ Usage: ./run-pipeline.sh [compass|diagnostic|both] [options]
                       "EMB". Compass only, and implies compass when no set is
                       named. Writes the usual Data-Output/Data-Output-Compass
                       files, replacing any full Compass export already there.
-  --no-subscenarios   report only the unlabelled headline run, so every output
-                      Scenario is a plain name with no ":subScenario" suffix
+  --no-subscenarios   report only the unlabelled headline run (the Best
+                      Estimate), dropping the percentile models
   --no-install        do not install missing R packages, just report them
+  --prefix TEXT       paper prefix prepended verbatim to every Compass Scenario
+                      name, e.g. --prefix "An Overview of FRIDA v3.1..."
+                      Required for Compass; prompted for when omitted.
 
-With no set argument the script prompts for the choice; a batch job with no
-terminal must name the set, e.g.  ./run-pipeline.sh compass --yes
+With no set argument or prefix the script prompts for them; a batch job with no
+terminal must give both, e.g.
+  ./run-pipeline.sh compass --prefix "An Overview of FRIDA v3.1..." --yes
 EOF
 }
 
@@ -252,7 +259,7 @@ Ensure_R_Packages() {
 # the mapped name every on-disk lookup uses; Scenario_Labels holds the name the
 # output will carry, which --emb changes.
 Scenarios=(); Scenario_Labels=(); Folders=(); Status_Note=(); Scenario_Ok=()
-Series_Ids=(); Series_Labels=(); Series_Models=(); Series_Kept=()
+Series_Ids=(); Series_Labels=(); Series_Models_Diagnostic=(); Series_Models_Compass=(); Series_Kept=()
 Needs_Runs=0; Needs_Stats=0; Needs_Csv=0
 Ready_Count=0; Kept_Series=0
 
@@ -269,13 +276,15 @@ Inspect_Inputs() {
     fi
   done
 
-  local Id Label Model Rest
-  while IFS=, read -r Id Label Model Rest; do
+  # Columns: id, subScenario, modelDiagnostic, modelCompass.
+  local Id Label Model_Diagnostic Model_Compass Rest
+  while IFS=, read -r Id Label Model_Diagnostic Model_Compass Rest; do
     [[ -z $Id ]] && continue
 
     Series_Ids+=("$Id")
     Series_Labels+=("$Label")
-    Series_Models+=("$Model")
+    Series_Models_Diagnostic+=("$Model_Diagnostic")
+    Series_Models_Compass+=("$Model_Compass")
 
     # --no-subscenarios keeps only the rows with a blank label, matching the
     # Reported_Runs filter 0-Main.R applies for FRIDA_NO_SUBSCENARIOS.
@@ -419,19 +428,36 @@ Show_Plan() {
   echo
   echo "Series — $Scenario_Input, read from every scenario above"
   echo
-  printf '     %-14s %-16s %-12s %s\n' "id" "subScenario" "model" "output Scenario"
+  # Scenario names never carry the uncertainty — it is in the Model name, which
+  # is per variable set (modelDiagnostic / modelCompass), as is the prefix.
+  local Set_Name
+  for Set_Name in $Sets_Listed; do
+    if [[ $Set_Name == Compass ]]; then
+      echo "     $Set_Name output Scenario: $Scenario_Prefix$Sample_Scenario"
+    else
+      echo "     $Set_Name output Scenario: $Sample_Scenario"
+    fi
+  done
+  echo
+  printf '     %-14s %-16s %s\n' "id" "subScenario" "model"
   for i in $(seq 0 $(( ${#Series_Ids[@]} - 1 ))); do
-    local Label Shown Output
+    local Label Shown Model
     Label="${Series_Labels[$i]}"
     Shown="${Label:-(none)}"
-    Output="$Sample_Scenario${Label:+:$Label}"
 
     if [[ ${Series_Kept[$i]} -eq 1 ]]; then
-      printf '     %-14s %-16s %-12s %s\n' \
-             "${Series_Ids[$i]}" "$Shown" "${Series_Models[$i]}" "$Output"
+      for Set_Name in $Sets_Listed; do
+        if [[ $Set_Name == Diagnostic ]]; then
+          Model="${Series_Models_Diagnostic[$i]}"
+        else
+          Model="${Series_Models_Compass[$i]}"
+        fi
+        printf '     %-14s %-16s %s\n' \
+               "${Series_Ids[$i]}" "$Shown" "${Model:-(missing model$Set_Name)}"
+      done
     else
-      printf '     %-14s %-16s %-12s %s\n' \
-             "${Series_Ids[$i]}" "$Shown" "-" "dropped (--no-subscenarios)"
+      printf '     %-14s %-16s %s\n' \
+             "${Series_Ids[$i]}" "$Shown" "dropped (--no-subscenarios)"
     fi
   done
 
@@ -449,7 +475,7 @@ Show_Plan() {
     echo "     one-scenario export replaces any full Compass export already there"
   fi
   if [[ $No_SubScenarios -eq 1 ]]; then
-    echo "     Sub-scenarios OFF — no Scenario:subScenario names in the output"
+    echo "     Sub-scenarios OFF — only the unlabelled headline run is reported"
   fi
   echo
 }
@@ -541,6 +567,7 @@ Run_Set() {
        FRIDA_NO_SUBSCENARIOS="$No_SubScenarios" \
        FRIDA_ONLY_SCENARIO="$Only_Scenario" \
        FRIDA_SCENARIO_NAME="$Scenario_Name" \
+       FRIDA_SCENARIO_PREFIX="$Scenario_Prefix" \
        Rscript 0-Main.R; then
     echo
     echo "FAILED: $Set_Name set (see the R output above)." >&2
@@ -569,6 +596,13 @@ while [[ $# -gt 0 ]]; do
     --emb)              Emb_Only=1; shift ;;
     --no-subscenarios)  No_SubScenarios=1; shift ;;
     --no-install)       Install_Missing=0; shift ;;
+    --prefix)
+      if [[ $# -lt 2 ]]; then
+        echo "ERROR: --prefix needs a value, e.g. --prefix \"An Overview of FRIDA v3.1...\"" >&2
+        exit 1
+      fi
+      Scenario_Prefix="$2"; shift 2 ;;
+    --prefix=*)         Scenario_Prefix="${1#--prefix=}"; shift ;;
     -*)
       echo "ERROR: unknown option \"$1\"." >&2
       echo >&2
@@ -634,6 +668,30 @@ if [[ $Emb_Only -eq 1 ]]; then
     exit 1
   fi
   Find_Emb_Scenario
+fi
+
+# Every Compass Scenario name carries the paper prefix, so a Compass run cannot
+# go ahead without one: ask for it on a terminal, refuse in a batch job.
+if [[ " ${Sets[*]} " == *" Compass "* ]] && [[ -z ${Scenario_Prefix//[[:space:]]/} ]]; then
+  if [[ ! -t 0 ]]; then
+    echo "ERROR: the Compass set needs a paper prefix for its Scenario names," >&2
+    echo "       and there is no terminal to prompt on. Pass it with --prefix," >&2
+    echo "       e.g. --prefix \"An Overview of FRIDA v3.1...\"" >&2
+    exit 1
+  fi
+  echo "Compass Scenario names need the paper prefix, prepended verbatim"
+  echo "(include any separator), e.g. \"An Overview of FRIDA v3.1...\""
+  echo
+  while true; do
+    if ! IFS= read -r -p "Prefix: " Scenario_Prefix; then
+      echo >&2
+      echo "ERROR: no prefix given (input closed)." >&2
+      exit 1
+    fi
+    [[ -n ${Scenario_Prefix//[[:space:]]/} ]] && break
+    echo "  The prefix cannot be blank."
+  done
+  echo
 fi
 
 

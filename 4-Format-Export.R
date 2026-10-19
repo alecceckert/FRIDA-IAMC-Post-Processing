@@ -1,9 +1,9 @@
 # Description:
-#   Stages 4 + 5. Sets the Model name and adds Region, appends the sub-scenario
-#   (percentile) to the scenario name, pivots wide, validates, and exports.
+#   Stages 4 + 5. Sets the Model name (which carries the percentile) and adds
+#   Region, applies the scenario prefix, pivots wide, validates, and exports.
 #
 #   Inputs:  Data-Output/3-IAMC_Data-<set>.RDS
-#            Data-Config/ScenarioInput.csv  (subScenario -> model)
+#            Data-Config/ScenarioInput.csv  (subScenario -> model<set>)
 #            (<set> via File_Suffix from Variable_Set in 0-Main.R)
 #   Outputs: Data-Output/Data-Output-<set>.csv and Data-Output/Data-Output-<set>.xlsx
 #            Columns: Model | Scenario | Region | Variable | Unit | <years>
@@ -24,6 +24,7 @@ options(scipen = 999)
 
 if (!exists("Path_Config")) Path_Config <- "Data-Config"
 if (!exists("File_Suffix")) File_Suffix <- "-Diagnostic"
+if (!exists("Variable_Set")) Variable_Set <- sub("^-", "", File_Suffix)
 Path_Output <- "Data-Output"
 IAMC_Data   <- readRDS(file.path(Path_Output, paste0("3-IAMC_Data", File_Suffix, ".RDS")))
 
@@ -35,11 +36,23 @@ cat("Loaded IAMC_Data:", nrow(IAMC_Data), "rows\n\n")
 # Defaults apply only when not already set (e.g. by 0-Main.R).
 if (!exists("Region_Name")) Region_Name <- "World"
 
+# Prepended to every output Scenario name ("" = none). 0-Main.R sets it for the
+# Compass set only, where the paper prefix is required.
+if (!exists("Scenario_Prefix")) Scenario_Prefix <- ""
+
+if (Variable_Set == "Compass" && !nzchar(trimws(Scenario_Prefix)))
+  stop("Scenario_Prefix is blank: every Compass Scenario name needs the paper prefix.")
+
 # Model name and the runs to report both come from ScenarioInput.csv: each
 # sub-scenario label (percentile) is a Run, carrying the Model name to stamp.
+# The Model name differs per variable set, so it is read from the
+# model<Variable_Set> column (modelDiagnostic or modelCompass).
 Scenario_Input <- read_csv(file.path(Path_Config, "ScenarioInput.csv"),
                            show_col_types = FALSE)
-Run_Model <- distinct(Scenario_Input, Run = subScenario, Model = model)
+Model_Column <- paste0("model", Variable_Set)
+if (!Model_Column %in% colnames(Scenario_Input))
+  stop("ScenarioInput.csv has no ", Model_Column, " column for the ", Variable_Set, " set")
+Run_Model <- distinct(Scenario_Input, Run = subScenario, Model = .data[[Model_Column]])
 
 # Run values to include in the output. Default: every sub-scenario in the file.
 if (!exists("Reported_Runs")) Reported_Runs <- Scenario_Input$subScenario
@@ -66,9 +79,9 @@ IAMC_Wide <- IAMC_Data |>
 
   mutate(
     Region   = Region_Name,
-    # Append the sub-scenario (percentile): "C400-lin" + "STAp50" -> "C400-lin:STAp50".
-    # A blank sub-scenario (e.g. defaultRun) leaves the scenario name unsuffixed.
-    Scenario = if_else(is.na(Run) | Run == "", Scenario, paste0(Scenario, ":", Run))
+    # Scenario names never carry the uncertainty: the percentile is in Model,
+    # so the sub-scenario only keys the Run. The prefix is "" outside Compass.
+    Scenario = paste0(Scenario_Prefix, Scenario)
   ) |>
 
   pivot_wider(

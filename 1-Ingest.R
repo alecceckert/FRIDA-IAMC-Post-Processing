@@ -8,8 +8,8 @@
 #     <scenario>/detectedParmSpace/PerVarFiles-RDS/<frida_variable>.RDS
 #   Each file is a data.frame: column `id` (run id) plus one column per year.
 #   ScenarioInput.csv maps a chosen id to a sub-scenario label (e.g. STAp0..
-#   STAp100) that becomes the Run; Stage 4 appends it to the scenario name
-#   (Scenario:subScenario). An id is one of three kinds:
+#   STAp100) that becomes the Run; Stage 4 stamps the Run's Model name (the
+#   scenario name itself is left unchanged). An id is one of three kinds:
 #     - a numeric run id  -> that run is read from the per-var RDS above.
 #     - a statistic name  -> read from the fit-uncertainty plotData CSV instead
 #       (mean, median, defaultRun, or any Quantile* column; median = Quantile0.5).
@@ -26,7 +26,7 @@
 #            Data-Input/<folder>/figures/CI-plots/completeEquallyWeighted/plotData/*.csv
 #            Data-Input/<scenario>.csv          (csvFiles: wide single-run table)
 #            Data-Config/FolderScenarioMap.csv (folder -> scenario name)
-#            Data-Config/ScenarioInput.csv     (id | subScenario | model)
+#            Data-Config/ScenarioInput.csv     (id | subScenario | model<set>)
 #            Mapping/Variable-Mapping-<set>.csv (FRIDA Variable column;
 #            set by Path_Mapping from Variable_Set in 0-Main.R)
 #   Outputs: Data-Output/1-All_Data-<set>.RDS

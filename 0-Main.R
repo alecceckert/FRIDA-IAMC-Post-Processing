@@ -38,8 +38,9 @@ Path_Config <- "Data-Config"
 
 # The run ids to ingest, their sub-scenario labels (percentiles), and the Model
 # name are all listed in <Path_Config>/ScenarioInput.csv
-# (columns: id | subScenario | model). Each run id becomes one Run; the label is
-# appended to the scenario name in the output (Scenario:subScenario).
+# (columns: id | subScenario | modelDiagnostic | modelCompass). Each run id
+# becomes one Run, keyed by its label. Scenario names never carry the
+# uncertainty: the percentile is in the Model name, taken from model<Variable_Set>.
 
 # Ingest a single scenario from FolderScenarioMap.csv instead of every mapped
 # one, and report it under a different name. Only_Scenario matches the map's
@@ -63,13 +64,26 @@ Baseline_Scenario <- "Current-Policies"
 
 Region_Name <- "World"
 
+# Paper prefix prepended verbatim to every Scenario name in the Compass output
+# (e.g. "An Overview of FRIDA v3.1..."), so include any separator you want
+# before the scenario name. Required for Compass — a blank prefix stops the run.
+# The Diagnostic output keeps the plain scenario names. run-pipeline.sh passes
+# it through FRIDA_SCENARIO_PREFIX (--prefix, or prompted); when sourcing this
+# file directly, set the unset value below.
+Compass_Scenario_Prefix <- Sys.getenv("FRIDA_SCENARIO_PREFIX", unset = "")
+
+if (Variable_Set == "Compass" && !nzchar(trimws(Compass_Scenario_Prefix)))
+  stop("Compass_Scenario_Prefix is blank: every Compass Scenario name needs the ",
+       "paper prefix. Pass --prefix to run-pipeline.sh or set it in 0-Main.R.")
+
+Scenario_Prefix <- if (Variable_Set == "Compass") Compass_Scenario_Prefix else ""
+
 # Runs (sub-scenarios) to report. NA/unset = every sub-scenario in
 # ScenarioInput.csv. Set to a subset of the labels (e.g. c("p50")) to restrict.
 # Reported_Runs <- c("p0", "p50", "p100")
 
-# Report only the unlabelled headline run (blank subScenario, e.g. defaultRun),
-# so every output Scenario is a plain scenario name with no ":subScenario"
-# suffix — the usual shape for a Diagnostic submission. Set by
+# Report only the unlabelled headline run (blank subScenario, e.g. defaultRun,
+# the Best Estimate), dropping the percentile models. Set by
 # run-pipeline.sh --no-subscenarios; equivalent to Reported_Runs <- c(NA, "").
 if (Sys.getenv("FRIDA_NO_SUBSCENARIOS") == "1")
   Reported_Runs <- c(NA_character_, "")

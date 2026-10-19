@@ -50,9 +50,10 @@ https://github.com/IAMconsortium/common-definitions
 5. Run the pipeline, either way:
    - `./run-pipeline.sh` — asks which variable set to build, prints the run plan
      for confirmation, and runs stages 1-4. Takes the answer as an argument too:
-     `./run-pipeline.sh compass`, `diagnostic`, or `both`.
+     `./run-pipeline.sh compass`, `diagnostic`, or `both`. A Compass run also
+     asks for the paper prefix, or takes it with `--prefix "..."`.
    - Source 0-Main.R in RStudio, using the `Variable_Set` default set in that
-     file. Rerun with the other set for the other submission — outputs do not
+     file (for Compass, set the `Compass_Scenario_Prefix` default too). Rerun with the other set for the other submission — outputs do not
      overwrite each other.
 
 ### The run plan
@@ -65,16 +66,21 @@ produced and waits for confirmation:
   `no run folder`, `no PerVarFiles-RDS`, `no plotData`, `no <scenario>.csv`)
 - which scenario is the `Baseline_Scenario` — or a warning that the baseline
   matches nothing in the run, which would empty the Policy Cost variables
-- every row of `ScenarioInput.csv` with the Scenario name it produces, e.g.
-  `C400-lin` for a blank label and `C400-lin:STAquantile50` for a labelled one
+- the output Scenario name for each set (with the paper prefix for Compass),
+  and every row of `ScenarioInput.csv` with the Model name it is stamped with
 - the output files, the scenario x series count, Region and year range
 
 `-y` / `--yes` skips the prompt. A batch job with no terminal prints the plan
 and proceeds without asking.
 
-**`--no-subscenarios`** reports only the rows with a blank `subScenario`, so
-every output Scenario is a plain name with no `:subScenario` suffix — the usual
-shape for a Diagnostic submission. It sets `Reported_Runs <- c(NA, "")` in
+**`--prefix "TEXT"`** sets the paper prefix prepended verbatim to every Compass
+Scenario name (e.g. `--prefix "An Overview of FRIDA v3.1..."`; include any
+separator you want before the scenario name). It is required for Compass: when
+omitted the script prompts for it, and a batch job with no terminal stops with
+an error. It is passed to 0-Main.R as `FRIDA_SCENARIO_PREFIX`.
+
+**`--no-subscenarios`** reports only the rows with a blank `subScenario` (the
+Best Estimate), dropping the percentile models. It sets `Reported_Runs <- c(NA, "")` in
 0-Main.R via `FRIDA_NO_SUBSCENARIOS`; the equivalent when sourcing 0-Main.R
 directly is to set `Reported_Runs` yourself. The run stops with an explanation
 if no unlabelled row exists to report.
@@ -96,7 +102,8 @@ set by `Baseline_Scenario` in 0-Main.R.
 ### Data-Config/ScenarioInput.csv
 
 One row per reported run. Each row picks a data series with `id`, labels it with
-`subScenario`, and stamps a Model name with `model`. Run ids and statistic ids
+`subScenario`, and stamps a Model name with `modelDiagnostic` (IAMC
+Diagnostic set) or `modelCompass` (Scenario Compass set). Run ids and statistic ids
 can be mixed in the same file.
 
 **`id`** — which series to read, one of two kinds:
@@ -120,20 +127,21 @@ can be mixed in the same file.
   rather than the scenario folder. Unlike the other ids it does not look inside
   the scenario folder at all.
 
-**`subScenario`** — the label appended to the scenario name in the output
-(`Scenario:subScenario`). Leave it **blank** to keep the scenario name unchanged
-(no suffix) — useful for a headline run such as `defaultRun`.
+**`subScenario`** — the label that keys the run internally; each row needs a
+distinct one. It never reaches the output Scenario name: the uncertainty is
+carried by the Model name. Leave it **blank** for the headline run
+(`defaultRun`, the Best Estimate), which `--no-subscenarios` keeps on its own.
 
-**`model`** — the Model name to stamp in the output.
+**`modelDiagnostic`**, **`modelCompass`** — the Model name to stamp in the
+output for each variable set; the export reads the column for the set it is
+building (`model<Variable_Set>`).
 
-| id | subScenario | model |
-|---|---|---|
-| csvFiles | | Model Name |
-| defaultRun | | Model Name |
-| Quantile0.025 | STAquantile2.5 | Model Name |
-| Quantile0.5 | STAquantile50 | Model Name |
-| Quantile0.975 | STAquantile97.5 | Model Name |
-| \<run id> | STAp50 | Model Name |
+| id | subScenario | modelDiagnostic | modelCompass |
+|---|---|---|---|
+| defaultRun | | FRIDA 3.1 [Best Estimate] | FRIDA v3.1 [Best Estimate] |
+| Quantile0.025 | percentile2.5 | FRIDA 3.1 [0.25 Percentile] | FRIDA v3.1 [0.25 Percentile] |
+| Quantile0.975 | percentile97.5 | FRIDA 3.1 [97.5 Percentile] | FRIDA v3.1 [97.5 Percentile] |
+| \<run id> | STAp50 | Model Name | Model Name |
 
 Statistic ids require the plotData CSVs; run ids require the per-variable RDS
 files; `csvFiles` requires the top-level `Data-Input/<scenario>.csv`. If a
@@ -143,14 +151,15 @@ not present, that piece is skipped with a note.
 ## Output Format
 
 The output format adheres to IAMC timeseries data format guidelines. Model comes
-from ScenarioInput.csv; the scenario name is the scenario label with the
-sub-scenario label appended (`Scenario:subScenario`), or the scenario label alone
-when the sub-scenario label is blank:
+from ScenarioInput.csv (the column for the variable set) and carries the
+uncertainty; the Scenario name never does. It is the scenario label from
+FolderScenarioMap.csv, with `Compass_Scenario_Prefix` (0-Main.R, the paper
+prefix) prepended in the Compass output:
 
 | Model | Scenario | Region | Variable | Unit | YYYY1 | YYYY2 | YYYY... |
 |---|---|---|---|---|---|---|---|
-| Model Name | ScenarioA | World | Variable Name | Units | xx.x | xxx.x | ... |
-| Model Name | ScenarioA:STAquantile50 | World | Variable Name | Units | xx.x | xxx.x | ... |
+| FRIDA 3.1 [Best Estimate] | ScenarioA | World | Variable Name | Units | xx.x | xxx.x | ... |
+| FRIDA 3.1 [97.5 Percentile] | ScenarioA | World | Variable Name | Units | xx.x | xxx.x | ... |
 
 ## Process
 
@@ -167,6 +176,10 @@ stages in order:
 - Path_Input — Data-Input holds the FRIDA output folders
 - Baseline_Scenario — reference scenario for loss-vs-baseline variables (default Current-Policies)
 - Region_Name — output Region column
+- Compass_Scenario_Prefix — paper prefix prepended verbatim to every Compass
+  Scenario name (e.g. "An Overview of FRIDA v3.1..."). Required: a Compass run
+  stops if it is blank. Read from `FRIDA_SCENARIO_PREFIX`, which run-pipeline.sh
+  sets from `--prefix` or by prompting for it
 - Reported_Runs — subset of the ScenarioInput.csv sub-scenarios to report; unset = all.
   Set to `c(NA, "")` — which `FRIDA_NO_SUBSCENARIOS=1` does, from
   run-pipeline.sh --no-subscenarios — to keep only the unlabelled headline run
@@ -191,8 +204,7 @@ standalone in a fresh R session (defaulting to the Diagnostic set).
   Mapping/Variable-Mapping-\<set>.csv are read, so the large files that never
   reach the output are never loaded off disk. Folders still downloading (a
   needed source not present yet, or missing variables) are skipped with a note.
-- Each id's `subScenario` label becomes the Run (a blank label leaves the
-  scenario name unsuffixed). One row per FRIDA variable, run, year, and scenario.
+- Each id's `subScenario` label becomes the Run. One row per FRIDA variable, run, year, and scenario.
 - Saves to Data-Output/1-All_Data-\<set>.RDS.
 
 | Scenario | Variable | Run | Year | Value |
@@ -229,8 +241,9 @@ standalone in a fresh R session (defaulting to the Diagnostic set).
 ## 4. Format and Export
 
 - Filters to Reported_Runs and the Year_Start–Year_End horizon.
-- Stamps the Model name from ScenarioInput.csv, adds the Region, appends the
-  sub-scenario label to the Scenario name, pivots to the wide IAMC layout.
+- Stamps the Model name from ScenarioInput.csv (the column for the set), adds
+  the Region, prepends the paper prefix to Compass Scenario names, pivots to
+  the wide IAMC layout.
 - Writes Data-Output/Data-Output-\<set>.csv and .xlsx (requires the writexl
   package).
 
