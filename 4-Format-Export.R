@@ -3,7 +3,7 @@
 #   Region, applies the scenario prefix, pivots wide, validates, and exports.
 #
 #   Inputs:  Data-Output/3-IAMC_Data-<set>.RDS
-#            Data-Config/ScenarioInput.csv  (subScenario -> model<set>)
+#            Data-Config/ScenarioInput.csv  (subScenario -> model)
 #            (<set> via File_Suffix from Variable_Set in 0-Main.R)
 #   Outputs: Data-Output/Data-Output-<set>.csv and Data-Output/Data-Output-<set>.xlsx
 #            Columns: Model | Scenario | Region | Variable | Unit | <years>
@@ -44,15 +44,13 @@ if (Variable_Set == "Compass" && !nzchar(trimws(Scenario_Prefix)))
   stop("Scenario_Prefix is blank: every Compass Scenario name needs the paper prefix.")
 
 # Model name and the runs to report both come from ScenarioInput.csv: each
-# sub-scenario label (percentile) is a Run, carrying the Model name to stamp.
-# The Model name differs per variable set, so it is read from the
-# model<Variable_Set> column (modelDiagnostic or modelCompass).
+# sub-scenario label (percentile) is a Run, carrying the Model name to stamp
+# (the model column, shared by both variable sets).
 Scenario_Input <- read_csv(file.path(Path_Config, "ScenarioInput.csv"),
                            show_col_types = FALSE)
-Model_Column <- paste0("model", Variable_Set)
-if (!Model_Column %in% colnames(Scenario_Input))
-  stop("ScenarioInput.csv has no ", Model_Column, " column for the ", Variable_Set, " set")
-Run_Model <- distinct(Scenario_Input, Run = subScenario, Model = .data[[Model_Column]])
+if (!"model" %in% colnames(Scenario_Input))
+  stop("ScenarioInput.csv has no model column")
+Run_Model <- distinct(Scenario_Input, Run = subScenario, Model = model)
 
 # Run values to include in the output. Default: every sub-scenario in the file.
 if (!exists("Reported_Runs")) Reported_Runs <- Scenario_Input$subScenario

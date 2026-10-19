@@ -38,9 +38,9 @@ Path_Config <- "Data-Config"
 
 # The run ids to ingest, their sub-scenario labels (percentiles), and the Model
 # name are all listed in <Path_Config>/ScenarioInput.csv
-# (columns: id | subScenario | modelDiagnostic | modelCompass). Each run id
-# becomes one Run, keyed by its label. Scenario names never carry the
-# uncertainty: the percentile is in the Model name, taken from model<Variable_Set>.
+# (columns: id | subScenario | model). Each run id becomes one Run, keyed by
+# its label. Scenario names never carry the uncertainty: the percentile is in
+# the Model name, taken from the model column (the same for both sets).
 
 # Ingest a single scenario from FolderScenarioMap.csv instead of every mapped
 # one, and report it under a different name. Only_Scenario matches the map's

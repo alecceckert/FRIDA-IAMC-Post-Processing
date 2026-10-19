@@ -26,7 +26,7 @@
 #            Data-Input/<folder>/figures/CI-plots/completeEquallyWeighted/plotData/*.csv
 #            Data-Input/<scenario>.csv          (csvFiles: wide single-run table)
 #            Data-Config/FolderScenarioMap.csv (folder -> scenario name)
-#            Data-Config/ScenarioInput.csv     (id | subScenario | model<set>)
+#            Data-Config/ScenarioInput.csv     (id | subScenario | model)
 #            Mapping/Variable-Mapping-<set>.csv (FRIDA Variable column;
 #            set by Path_Mapping from Variable_Set in 0-Main.R)
 #   Outputs: Data-Output/1-All_Data-<set>.RDS

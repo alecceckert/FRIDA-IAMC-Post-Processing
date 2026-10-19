@@ -102,8 +102,8 @@ set by `Baseline_Scenario` in 0-Main.R.
 ### Data-Config/ScenarioInput.csv
 
 One row per reported run. Each row picks a data series with `id`, labels it with
-`subScenario`, and stamps a Model name with `modelDiagnostic` (IAMC
-Diagnostic set) or `modelCompass` (Scenario Compass set). Run ids and statistic ids
+`subScenario`, and stamps a Model name with `model` (shared by the IAMC
+Diagnostic and Scenario Compass sets). Run ids and statistic ids
 can be mixed in the same file.
 
 **`id`** — which series to read, one of two kinds:
@@ -132,16 +132,15 @@ distinct one. It never reaches the output Scenario name: the uncertainty is
 carried by the Model name. Leave it **blank** for the headline run
 (`defaultRun`, the Best Estimate), which `--no-subscenarios` keeps on its own.
 
-**`modelDiagnostic`**, **`modelCompass`** — the Model name to stamp in the
-output for each variable set; the export reads the column for the set it is
-building (`model<Variable_Set>`).
+**`model`** — the Model name to stamp in the output. Both variable sets use
+the same Model name.
 
-| id | subScenario | modelDiagnostic | modelCompass |
-|---|---|---|---|
-| defaultRun | | FRIDA 3.1 [Best Estimate] | FRIDA v3.1 [Best Estimate] |
-| Quantile0.025 | percentile2.5 | FRIDA 3.1 [02.5 Percentile] | FRIDA v3.1 [02.5 Percentile] |
-| Quantile0.975 | percentile97.5 | FRIDA 3.1 [97.5 Percentile] | FRIDA v3.1 [97.5 Percentile] |
-| \<run id> | STAp50 | Model Name | Model Name |
+| id | subScenario | model |
+|---|---|---|
+| defaultRun | | FRIDA 3.1 [Best Estimate] |
+| Quantile0.025 | percentile2.5 | FRIDA 3.1 [02.5 Percentile] |
+| Quantile0.975 | percentile97.5 | FRIDA 3.1 [97.5 Percentile] |
+| \<run id> | STAp50 | Model Name |
 
 Statistic ids require the plotData CSVs; run ids require the per-variable RDS
 files; `csvFiles` requires the top-level `Data-Input/<scenario>.csv`. If a

@@ -259,7 +259,7 @@ Ensure_R_Packages() {
 # the mapped name every on-disk lookup uses; Scenario_Labels holds the name the
 # output will carry, which --emb changes.
 Scenarios=(); Scenario_Labels=(); Folders=(); Status_Note=(); Scenario_Ok=()
-Series_Ids=(); Series_Labels=(); Series_Models_Diagnostic=(); Series_Models_Compass=(); Series_Kept=()
+Series_Ids=(); Series_Labels=(); Series_Models=(); Series_Kept=()
 Needs_Runs=0; Needs_Stats=0; Needs_Csv=0
 Ready_Count=0; Kept_Series=0
 
@@ -276,15 +276,14 @@ Inspect_Inputs() {
     fi
   done
 
-  # Columns: id, subScenario, modelDiagnostic, modelCompass.
-  local Id Label Model_Diagnostic Model_Compass Rest
-  while IFS=, read -r Id Label Model_Diagnostic Model_Compass Rest; do
+  # Columns: id, subScenario, model.
+  local Id Label Model Rest
+  while IFS=, read -r Id Label Model Rest; do
     [[ -z $Id ]] && continue
 
     Series_Ids+=("$Id")
     Series_Labels+=("$Label")
-    Series_Models_Diagnostic+=("$Model_Diagnostic")
-    Series_Models_Compass+=("$Model_Compass")
+    Series_Models+=("$Model")
 
     # --no-subscenarios keeps only the rows with a blank label, matching the
     # Reported_Runs filter 0-Main.R applies for FRIDA_NO_SUBSCENARIOS.
@@ -429,7 +428,7 @@ Show_Plan() {
   echo "Series — $Scenario_Input, read from every scenario above"
   echo
   # Scenario names never carry the uncertainty — it is in the Model name, which
-  # is per variable set (modelDiagnostic / modelCompass), as is the prefix.
+  # is shared by both variable sets. The prefix is per set.
   local Set_Name
   for Set_Name in $Sets_Listed; do
     if [[ $Set_Name == Compass ]]; then
@@ -444,17 +443,11 @@ Show_Plan() {
     local Label Shown Model
     Label="${Series_Labels[$i]}"
     Shown="${Label:-(none)}"
+    Model="${Series_Models[$i]}"
 
     if [[ ${Series_Kept[$i]} -eq 1 ]]; then
-      for Set_Name in $Sets_Listed; do
-        if [[ $Set_Name == Diagnostic ]]; then
-          Model="${Series_Models_Diagnostic[$i]}"
-        else
-          Model="${Series_Models_Compass[$i]}"
-        fi
-        printf '     %-14s %-16s %s\n' \
-               "${Series_Ids[$i]}" "$Shown" "${Model:-(missing model$Set_Name)}"
-      done
+      printf '     %-14s %-16s %s\n' \
+             "${Series_Ids[$i]}" "$Shown" "${Model:-(missing model)}"
     else
       printf '     %-14s %-16s %s\n' \
              "${Series_Ids[$i]}" "$Shown" "dropped (--no-subscenarios)"
