@@ -427,14 +427,17 @@ Show_Plan() {
   echo
   echo "Series — $Scenario_Input, read from every scenario above"
   echo
-  # Scenario names never carry the uncertainty — it is in the Model name, which
-  # is shared by both variable sets. The prefix is per set.
-  local Set_Name
+  # The model column's "[...]" label carries the uncertainty: Diagnostic keeps
+  # it in Model; Compass moves it onto the Scenario name (4-Format-Export.R).
+  local Set_Name First_Model Compass_Model Compass_Label
+  First_Model="${Series_Models[0]}"
+  Compass_Model="${First_Model% \[*}"
+  Compass_Label="${First_Model#"$Compass_Model"}"
   for Set_Name in $Sets_Listed; do
     if [[ $Set_Name == Compass ]]; then
-      echo "     $Set_Name output Scenario: $Scenario_Prefix$Sample_Scenario"
+      echo "     $Set_Name output: Model $Compass_Model, Scenario $Scenario_Prefix$Sample_Scenario$Compass_Label"
     else
-      echo "     $Set_Name output Scenario: $Sample_Scenario"
+      echo "     $Set_Name output: Model $First_Model, Scenario $Sample_Scenario"
     fi
   done
   echo

@@ -1,6 +1,7 @@
 # Description:
-#   Stages 4 + 5. Sets the Model name (which carries the percentile) and adds
-#   Region, applies the scenario prefix, pivots wide, validates, and exports.
+#   Stages 4 + 5. Places the uncertainty label (Diagnostic: in Model; Compass:
+#   on Scenario), adds Region, applies the scenario prefix, pivots wide,
+#   validates, and exports.
 #
 #   Inputs:  Data-Output/3-IAMC_Data-<set>.RDS
 #            Data-Config/ScenarioInput.csv  (subScenario -> model)
@@ -14,6 +15,7 @@
 library(dplyr)
 library(tidyr)
 library(readr)
+library(stringr)
 library(writexl)
 options(scipen = 999)
 
@@ -52,6 +54,23 @@ if (!"model" %in% colnames(Scenario_Input))
   stop("ScenarioInput.csv has no model column")
 Run_Model <- distinct(Scenario_Input, Run = subScenario, Model = model)
 
+# The Diagnostic set keeps the uncertainty in the Model name. The Compass set
+# has a single Model version, so the trailing "[...]" label moves from Model to
+# the Scenario name: "FRIDA 3.1 [02.5 Percentile]" -> Model "FRIDA 3.1",
+# Scenario "<prefix>C400-lin [02.5 Percentile]".
+if (Variable_Set == "Compass") {
+  Run_Model <- Run_Model |>
+    mutate(Scenario_Label = str_extract(Model, "\\s*\\[[^]]*\\]$"),
+           Model          = str_trim(str_remove(Model, "\\s*\\[[^]]*\\]$")))
+  if (any(is.na(Run_Model$Scenario_Label)))
+    stop("Every Compass model needs a trailing [...] uncertainty label in ScenarioInput.csv")
+  if (n_distinct(Run_Model$Model) != 1)
+    stop("Compass reports one Model version; ScenarioInput.csv models differ: ",
+         paste(unique(Run_Model$Model), collapse = ", "))
+} else {
+  Run_Model <- mutate(Run_Model, Scenario_Label = "")
+}
+
 # Run values to include in the output. Default: every sub-scenario in the file.
 if (!exists("Reported_Runs")) Reported_Runs <- Scenario_Input$subScenario
 
@@ -73,13 +92,12 @@ IAMC_Wide <- IAMC_Data |>
          Year >= Horizon_Start,
          Year <= Horizon_End) |>
 
-  left_join(Run_Model, by = "Run") |>       # Model name per sub-scenario
+  left_join(Run_Model, by = "Run") |>       # Model name + label per sub-scenario
 
   mutate(
     Region   = Region_Name,
-    # Scenario names never carry the uncertainty: the percentile is in Model,
-    # so the sub-scenario only keys the Run. The prefix is "" outside Compass.
-    Scenario = paste0(Scenario_Prefix, Scenario)
+    # The prefix and Scenario_Label are both "" outside Compass.
+    Scenario = paste0(Scenario_Prefix, Scenario, Scenario_Label)
   ) |>
 
   pivot_wider(

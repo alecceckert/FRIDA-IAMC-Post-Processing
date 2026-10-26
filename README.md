@@ -66,8 +66,8 @@ produced and waits for confirmation:
   `no run folder`, `no PerVarFiles-RDS`, `no plotData`, `no <scenario>.csv`)
 - which scenario is the `Baseline_Scenario` — or a warning that the baseline
   matches nothing in the run, which would empty the Policy Cost variables
-- the output Scenario name for each set (with the paper prefix for Compass),
-  and every row of `ScenarioInput.csv` with the Model name it is stamped with
+- the output Model and Scenario name for each set (Compass adds the paper
+  prefix and the uncertainty label), and every row of `ScenarioInput.csv`
 - the output files, the scenario x series count, Region and year range
 
 `-y` / `--yes` skips the prompt. A batch job with no terminal prints the plan
@@ -128,12 +128,15 @@ can be mixed in the same file.
   the scenario folder at all.
 
 **`subScenario`** — the label that keys the run internally; each row needs a
-distinct one. It never reaches the output Scenario name: the uncertainty is
-carried by the Model name. Leave it **blank** for the headline run
+distinct one. It never reaches the output: the uncertainty is carried by the
+`model` label below. Leave it **blank** for the headline run
 (`defaultRun`, the Best Estimate), which `--no-subscenarios` keeps on its own.
 
-**`model`** — the Model name to stamp in the output. Both variable sets use
-the same Model name.
+**`model`** — the Model version plus a trailing `[...]` uncertainty label.
+The Diagnostic set stamps it as the Model name unchanged. The Compass set has
+a single Model version, so it splits it: Model `FRIDA 3.1`, and the `[...]`
+label is appended to the Scenario name. Every Compass row therefore needs the
+label, and all rows must share the same version.
 
 | id | subScenario | model |
 |---|---|---|
@@ -149,16 +152,29 @@ not present, that piece is skipped with a note.
 
 ## Output Format
 
-The output format adheres to IAMC timeseries data format guidelines. Model comes
-from ScenarioInput.csv (the column for the variable set) and carries the
-uncertainty; the Scenario name never does. It is the scenario label from
-FolderScenarioMap.csv, with `Compass_Scenario_Prefix` (0-Main.R, the paper
-prefix) prepended in the Compass output:
+The output format adheres to IAMC timeseries data format guidelines. The
+Scenario name is the scenario label from FolderScenarioMap.csv. Where the
+uncertainty goes depends on the variable set:
+
+- **Diagnostic** — Model is the full `model` value from ScenarioInput.csv,
+  uncertainty label included; the Scenario name is unchanged.
+- **Compass** — Model is the version alone (`FRIDA 3.1`); the Scenario name is
+  `Compass_Scenario_Prefix` (0-Main.R, the paper prefix) + scenario label +
+  the uncertainty label, e.g. `<prefix>ScenarioA [02.5 Percentile]`.
+
+Diagnostic:
 
 | Model | Scenario | Region | Variable | Unit | YYYY1 | YYYY2 | YYYY... |
 |---|---|---|---|---|---|---|---|
 | FRIDA 3.1 [Best Estimate] | ScenarioA | World | Variable Name | Units | xx.x | xxx.x | ... |
 | FRIDA 3.1 [97.5 Percentile] | ScenarioA | World | Variable Name | Units | xx.x | xxx.x | ... |
+
+Compass:
+
+| Model | Scenario | Region | Variable | Unit | YYYY1 | YYYY2 | YYYY... |
+|---|---|---|---|---|---|---|---|
+| FRIDA 3.1 | \<prefix>ScenarioA [Best Estimate] | World | Variable Name | Units | xx.x | xxx.x | ... |
+| FRIDA 3.1 | \<prefix>ScenarioA [97.5 Percentile] | World | Variable Name | Units | xx.x | xxx.x | ... |
 
 ## Process
 
@@ -240,9 +256,10 @@ standalone in a fresh R session (defaulting to the Diagnostic set).
 ## 4. Format and Export
 
 - Filters to Reported_Runs and the Year_Start–Year_End horizon.
-- Stamps the Model name from ScenarioInput.csv (the column for the set), adds
-  the Region, prepends the paper prefix to Compass Scenario names, pivots to
-  the wide IAMC layout.
+- Stamps the Model name from ScenarioInput.csv, adds the Region, and pivots
+  to the wide IAMC layout. For Compass, the `[...]` uncertainty label moves
+  from the Model name to the end of the Scenario name, and the paper prefix
+  goes in front.
 - Writes Data-Output/Data-Output-\<set>.csv and .xlsx (requires the writexl
   package).
 
