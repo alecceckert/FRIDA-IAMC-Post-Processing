@@ -91,21 +91,8 @@ primary_energy_equivalent <- function(source_variable, target_variable) {
 
 ## ** Emissions|CO2|Energy and Industrial Processes ---------------------------
 
-# Formulation to calculate from FRIDA needs review
-
-# Sum of energy CO2 and concrete (industrial process) CO2, both in MtCO2/yr.
-# "Realized" = net of CCS capture from the energy system.
-
-# Calc_Data <- All_Data |>
-#   filter(Variable %in% c("emissions_realized_co2_emissions_from_energy",
-#                           "concrete_co2_emissions")) |>
-#   group_by(Scenario, Run, Year) |>
-#   summarise(Value = sum(Value, na.rm = TRUE), .groups = "drop") |>
-#   mutate(Variable = "calc_emissions_co2_energy_industrial")
-# 
-# All_Data <- bind_rows(All_Data, Calc_Data)
-
-## filter(All_Data, Variable == "calc_emissions_co2_energy_industrial", Year == 2020)
+# Direct pass-through of FRIDA's "Emissions.CO2 Emissions Energy and Industrial
+# Processes" (see Variable-Mapping-Diagnostic.csv); nothing to calculate.
 
 
 ## ** Emissions|Kyoto Gases ---------------------------------------------------

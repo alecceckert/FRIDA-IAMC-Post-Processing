@@ -26,6 +26,7 @@ Emissions|CO2|Energy,Mt CO2/yr,Realized CO2 emissions from energy net of CCS,emi
 Emissions|CH4|Energy,Mt CH4/yr,CH4 emissions from energy,emissions_ch4_emissions_from_energy,Emissions.CH4 Emissions from Energy,Mt CH4/year,direct pass-through
 Emissions|N2O|Energy,kt N2O/yr,N2O emissions from energy,emissions_n2o_emissions_from_energy,Emissions.N2O Emissions from Energy,kt N2O/year,direct pass-through
 Emissions|Sulfur|Energy,Mt SO2/yr,SO2 emissions from energy,emissions_so2_emissions_from_energy,Emissions.SO2 Emissions from Energy,Mt SO2/year,direct pass-through
+Emissions|CO2|Energy and Industrial Processes,Mt CO2/yr,"Fossil CO2 emissions from energy use on supply and demand side (IPCC category 1A, 1B) and from industrial processes (IPCC categories 2A, B, C, E), including emissions from international bunkers, net of negative emissions from Bioenergy with CCS (BECCS)",emissions_co2_emissions_energy_and_industrial_processes,Emissions.CO2 Emissions Energy and Industrial Processes,Mt CO2/year,direct pass-through
 Emissions|CO2|Other,Mt CO2/yr,Concrete CO2 plus CCS storage leakage CO2,calc_emissions_co2_other_mtco2,Concrete.CO2 emissions + CCS.CO2 Emissions from Leakage,Mt CO2/year,sum of the two series
 Emissions|CH4|Other,Mt CH4/yr,CH4 emissions from other sources,emissions_ch4_emissions_from_other,Emissions.CH4 Emissions from Other,Mt CH4/year,direct pass-through
 Emissions|N2O|Other,kt N2O/yr,N2O emissions from other sources,emissions_n2o_emissions_from_other,Emissions.N2O Emissions from Other,kt N2O/year,direct pass-through
